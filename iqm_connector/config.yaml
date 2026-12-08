@@ -1,0 +1,13 @@
+name: IQM Connector
+version: "0.1.0"
+slug: iqm_connector
+description: Stuur Home Assistant gebeurtenissen als events naar IQ Messenger
+arch:
+  - amd64
+  - aarch64
+init: false
+ingress: true
+ingress_port: 8098
+panel_icon: mdi:message-alert-outline
+panel_title: IQ Messenger
+homeassistant_api: true

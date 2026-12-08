@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IQM Connector</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header>
+    <div class="brand">IQM Connector <span id="version" class="muted"></span></div>
+    <div class="badges">
+      <span id="haBadge" class="badge">HA …</span>
+      <span id="iqmBadge" class="badge">IQM …</span>
+    </div>
+  </header>
+
+  <nav>
+    <button data-tab="rules" class="active">Regels</button>
+    <button data-tab="send">Testen</button>
+    <button data-tab="connection">Verbinding</button>
+    <button data-tab="log">Logboek</button>
+  </nav>
+
+  <main>
+    <!-- Regels -->
+    <section id="tab-rules" class="tab active">
+      <div class="row-between">
+        <p class="muted">Een regel stuurt een event naar IQ Messenger zodra een entity van status verandert.</p>
+        <div class="actions">
+          <button id="addRule">+ Regel</button>
+          <button id="saveRules" class="primary">Opslaan</button>
+        </div>
+      </div>
+      <div id="rules"></div>
+      <p id="rulesMsg" class="msg"></p>
+    </section>
+
+    <!-- Testen -->
+    <section id="tab-send" class="tab">
+      <div class="card">
+        <h2>Los event versturen</h2>
+        <form id="sendForm" class="grid">
+          <div class="event-fields" data-prefix="send"></div>
+          <div class="actions"><button type="submit" class="primary">Event versturen</button></div>
+        </form>
+        <pre id="sendResult" class="result hidden"></pre>
+      </div>
+    </section>
+
+    <!-- Verbinding -->
+    <section id="tab-connection" class="tab">
+      <div class="card">
+        <h2>IQ Messenger systeem</h2>
+        <form id="connForm" class="grid">
+          <label>Protocol
+            <select name="protocol"><option>https</option><option>http</option></select>
+          </label>
+          <label>Host (IP of hostnaam)<input name="host" placeholder="192.168.98.10"></label>
+          <label>Poort (optioneel)<input name="port" inputmode="numeric"></label>
+          <label>API-versie
+            <select name="apiVersion"><option>v3</option><option>v2</option><option>v1</option></select>
+          </label>
+          <label>Gebruikersnaam<input name="username" autocomplete="off"></label>
+          <label>Wachtwoord<input name="password" type="password" autocomplete="new-password" placeholder=""></label>
+          <label>Client-ID (token)<input name="clientId" placeholder="web-rest-api"></label>
+          <label>Eventpad (optioneel)<input name="eventPath" placeholder="/api/v3/event"></label>
+          <label class="check"><input type="checkbox" name="allowPrivateCertificate"> Zelfondertekend certificaat toestaan</label>
+          <div class="actions">
+            <button type="submit" class="primary">Opslaan</button>
+            <button type="button" id="testConn">Verbinding testen</button>
+            <button type="button" id="loadOptions">Keuzelijsten laden</button>
+          </div>
+        </form>
+        <p id="connMsg" class="msg"></p>
+        <p class="muted small">v1 gebruikt Basic-auth; v2 en v3 halen een token op via /api/v2/token. Het wachtwoord wordt bewaard in de app-data van deze app.</p>
+      </div>
+    </section>
+
+    <!-- Logboek -->
+    <section id="tab-log" class="tab">
+      <div class="row-between">
+        <p class="muted">Laatste 200 meldingen (niet bewaard na herstart).</p>
+        <button id="refreshLog">Vernieuwen</button>
+      </div>
+      <div id="log"></div>
+    </section>
+  </main>
+
+  <datalist id="entityList"></datalist>
+  <datalist id="dl-deviceCode"></datalist>
+  <datalist id="dl-eventCode"></datalist>
+  <datalist id="dl-source"></datalist>
+  <datalist id="dl-category"></datalist>
+  <datalist id="dl-type"></datalist>
+  <datalist id="dl-phase"></datalist>
+  <datalist id="dl-priority"></datalist>
+
+  <template id="ruleTpl">
+    <details class="card rule">
+      <summary>
+        <label class="switch" onclick="event.stopPropagation()"><input type="checkbox" data-k="enabled"><span></span></label>
+        <span class="rule-title"></span>
+        <span class="rule-sub muted"></span>
+      </summary>
+      <div class="grid">
+        <label>Naam<input data-k="name"></label>
+        <label>Entity<input data-k="entityId" list="entityList" placeholder="binary_sensor.brievenbus"></label>
+        <label>Van status (optioneel)<input data-k="fromState" placeholder="elke"></label>
+        <label>Naar status<input data-k="toState" placeholder="on (leeg = elke wijziging)"></label>
+        <label>Cooldown (seconden)<input data-k="cooldownSec" type="number" min="0"></label>
+      </div>
+      <h3>Event</h3>
+      <div class="grid event-fields"></div>
+      <h3>Reset</h3>
+      <div class="grid">
+        <label class="check"><input type="checkbox" data-k="reset.enabled"> Tweede event sturen als de status terugvalt</label>
+        <label>Phase bij reset<input data-k="reset.phase" list="dl-phase"></label>
+        <label class="wide">Bericht bij reset<input data-k="reset.message"></label>
+      </div>
+      <div class="actions">
+        <button type="button" class="test">Nu testen</button>
+        <button type="button" class="danger remove">Verwijderen</button>
+      </div>
+      <pre class="result hidden"></pre>
+    </details>
+  </template>
+
+  <script src="app.js"></script>
+</body>
+</html>
