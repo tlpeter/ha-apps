@@ -1,5 +1,5 @@
 name: IQM Connector
-version: "0.1.0"
+version: "0.2.0"
 slug: iqm_connector
 description: Stuur Home Assistant gebeurtenissen als events naar IQ Messenger
 arch:

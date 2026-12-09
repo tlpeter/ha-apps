@@ -2,8 +2,8 @@
 
 ## Instellen
 1. Open **IQ Messenger** in de zijbalk → tab **Verbinding**.
-2. Vul host, poort, API-versie (v1/v2/v3), gebruikersnaam en wachtwoord in en kies **Opslaan**.
-3. **Verbinding testen** haalt bij v2/v3 een token op.
+2. Vul host, poort, gebruikersnaam en wachtwoord in en kies **Opslaan**. De app gebruikt REST API v3.
+3. **Verbinding testen** haalt een token op en laat zien hoe lang het geldig is. Het token wordt automatisch vernieuwd.
 4. **Keuzelijsten laden** haalt de REST_API-codes (device, event, source, category, type, phase, priority) uit IQ Messenger, zodat je ze in de velden kunt kiezen.
 
 ## Regels
