@@ -13,7 +13,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(__dirname, 'public');
 const DATA_FILE = process.env.DATA_FILE || '/data/iqm.json';
 const PORT = Number(process.env.PORT || 8098);
-const VERSION = process.env.APP_VERSION || '0.2.0';
+const VERSION = process.env.APP_VERSION || '0.2.1';
 
 // ---------- opslag ----------
 
