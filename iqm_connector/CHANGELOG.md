@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.1
+- IQ Messenger-icoon en -logo toegevoegd
+
 ## 0.2.0
 - Alleen nog REST API v3 (keuze voor v1/v2 verwijderd)
 - Token wordt vernieuwd met de refresh_token; lukt dat niet, dan opnieuw inloggen
