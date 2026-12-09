@@ -157,7 +157,7 @@ function fillConnection(c) {
     else if (k !== 'password') input.value = v ?? '';
   }
   f.elements.password.placeholder = c.hasPassword ? '•••••• (ongewijzigd)' : '';
-  $('#iqmBadge').textContent = c.host ? `IQM ${c.host} · ${c.apiVersion}` : 'IQM niet ingesteld';
+  $('#iqmBadge').textContent = c.host ? `IQM ${c.host} · v3` : 'IQM niet ingesteld';
   $('#iqmBadge').className = `badge ${c.host ? '' : 'warn'}`;
 }
 
@@ -227,7 +227,7 @@ async function init() {
       $('#entityList').innerHTML = list.map((e) => `<option value="${escapeHtml(e.entity_id)}">${escapeHtml(e.name)} (${escapeHtml(e.state)})</option>`).join('');
     }
   });
-  if (state.connection.host && state.connection.apiVersion !== 'v1') loadOptions();
+  if (state.connection.host) loadOptions();
   renderRules();
 }
 

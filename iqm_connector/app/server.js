@@ -13,13 +13,13 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(__dirname, 'public');
 const DATA_FILE = process.env.DATA_FILE || '/data/iqm.json';
 const PORT = Number(process.env.PORT || 8098);
-const VERSION = process.env.APP_VERSION || '0.1.0';
+const VERSION = process.env.APP_VERSION || '0.2.0';
 
 // ---------- opslag ----------
 
 const defaults = {
   connection: {
-    protocol: 'https', host: '', port: '', apiVersion: 'v3', eventPath: '',
+    protocol: 'https', host: '', port: '', eventPath: '',
     username: '', password: '', clientId: 'web-rest-api', allowPrivateCertificate: false,
   },
   rules: [],
@@ -30,7 +30,8 @@ let store = structuredClone(defaults);
 async function load() {
   try {
     const parsed = JSON.parse(await readFile(DATA_FILE, 'utf8'));
-    store = { connection: { ...defaults.connection, ...parsed.connection }, rules: parsed.rules || [] };
+    const { apiVersion, ...conn } = parsed.connection || {};
+    store = { connection: { ...defaults.connection, ...conn }, rules: parsed.rules || [] };
   } catch {
     store = structuredClone(defaults);
   }
@@ -181,7 +182,7 @@ const routes = {
   'POST /api/connection': async (req) => {
     const b = await body(req);
     const c = { ...store.connection };
-    for (const k of ['protocol', 'host', 'port', 'apiVersion', 'eventPath', 'username', 'clientId']) {
+    for (const k of ['protocol', 'host', 'port', 'eventPath', 'username', 'clientId']) {
       if (k in b) c[k] = String(b[k] ?? '').trim();
     }
     if (b.password) c.password = String(b.password);
@@ -189,7 +190,7 @@ const routes = {
     store.connection = c;
     await save();
     resetClient();
-    log(`Verbinding opgeslagen: ${c.protocol}://${c.host}${c.port ? `:${c.port}` : ''} (${c.apiVersion})`);
+    log(`Verbinding opgeslagen: ${c.protocol}://${c.host}${c.port ? `:${c.port}` : ''}`);
     return { ok: true, connection: publicConnection() };
   },
 

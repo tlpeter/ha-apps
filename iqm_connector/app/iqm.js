@@ -1,6 +1,6 @@
-// Client voor de IQ Messenger REST API.
-// Zelfde gedrag als de IQM API Tool (tlpeter/iqm-api-tool):
-// v1 = Basic-auth, v2/v3 = bearer-token via /api/v2/token, v3 stuurt configurationItemCode.
+// Client voor de IQ Messenger REST API v3.
+// Bearer-token via /api/v2/token (zelfde endpoint als de IQM API Tool), vernieuwd vóór het verloopt:
+// eerst met refresh_token, anders opnieuw inloggen. deviceCode gaat mee als configurationItemCode.
 
 import http from 'node:http';
 import https from 'node:https';
@@ -35,7 +35,7 @@ export function baseUrl(conn) {
 }
 
 export function eventPath(conn) {
-  const p = String(conn.eventPath || '').trim() || `/api/${conn.apiVersion || 'v3'}/event`;
+  const p = String(conn.eventPath || '').trim() || '/api/v3/event';
   if (!p.startsWith('/') || p.includes('://')) throw new Error('Eventpad moet met / beginnen, bijvoorbeeld /api/v3/event.');
   return p;
 }
@@ -85,7 +85,7 @@ function compact(obj) {
 }
 
 // Bouw de event-body. `ev` gebruikt de veldnamen van de API Tool.
-export function buildEvent(apiVersion, ev) {
+export function buildEvent(ev) {
   const now = new Date().toISOString();
   const location = ev.locationName || '';
   const body = {
@@ -100,8 +100,7 @@ export function buildEvent(apiVersion, ev) {
     message: ev.message || '',
     eventLocation: { name: location, geoName: location, timestamp: location ? now : '' },
   };
-  if (apiVersion === 'v3') body.configurationItemCode = ev.deviceCode || '';
-  else body.deviceCode = ev.deviceCode || '';
+  body.configurationItemCode = ev.deviceCode || '';
   return compact(body);
 }
 
@@ -110,20 +109,22 @@ export class IqmClient {
     this.conn = conn;
     this.token = null;
     this.tokenExpires = 0;
+    this.refreshToken = null;
+    this.refreshExpires = 0;
   }
 
-  get usesToken() {
-    return this.conn.apiVersion === 'v2' || this.conn.apiVersion === 'v3';
-  }
-
-  async fetchToken() {
-    const body = new URLSearchParams({
-      grant_type: 'password',
-      client_id: this.conn.clientId || 'web-rest-api',
-      username: this.conn.username || '',
-      password: this.conn.password || '',
-      scope: 'openid',
-    }).toString();
+  async fetchToken(useRefresh = false) {
+    const clientId = this.conn.clientId || 'web-rest-api';
+    const params = useRefresh && this.refreshToken
+      ? { grant_type: 'refresh_token', client_id: clientId, refresh_token: this.refreshToken }
+      : {
+        grant_type: 'password',
+        client_id: clientId,
+        username: this.conn.username || '',
+        password: this.conn.password || '',
+        scope: 'openid',
+      };
+    const body = new URLSearchParams(params).toString();
     const res = await request(`${baseUrl(this.conn)}/api/v2/token`, this.conn, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'application/json' },
@@ -138,26 +139,35 @@ export class IqmClient {
     let parsed;
     try { parsed = JSON.parse(res.body); } catch { throw new Error('Tokenantwoord is geen JSON.'); }
     if (!parsed.access_token) throw new Error('Geen access_token in het antwoord.');
+    const now = Date.now();
     this.token = parsed.access_token;
-    this.tokenExpires = Date.now() + Math.max((Number(parsed.expires_in) || 300) - 30, 10) * 1000;
-    return { expiresIn: parsed.expires_in };
+    this.tokenExpires = now + Math.max((Number(parsed.expires_in) || 300) - 30, 10) * 1000;
+    this.refreshToken = parsed.refresh_token || null;
+    // refresh_expires_in 0 betekent bij Keycloak: geldig zolang de sessie loopt
+    const refreshIn = Number(parsed.refresh_expires_in) || 0;
+    this.refreshExpires = this.refreshToken && refreshIn ? now + Math.max(refreshIn - 30, 0) * 1000 : 0;
+    return { expiresIn: parsed.expires_in, refreshExpiresIn: parsed.refresh_expires_in, refreshed: !!(useRefresh && params.refresh_token) };
   }
 
-  async authHeader(forceRefresh = false) {
-    if (!this.usesToken) {
-      return `Basic ${Buffer.from(`${this.conn.username || ''}:${this.conn.password || ''}`).toString('base64')}`;
+  async authHeader(forceNew = false) {
+    const now = Date.now();
+    if (forceNew || !this.token) {
+      await this.fetchToken();
+    } else if (now >= this.tokenExpires) {
+      const canRefresh = this.refreshToken && (this.refreshExpires === 0 || now < this.refreshExpires);
+      if (canRefresh) {
+        try { await this.fetchToken(true); } catch { await this.fetchToken(); }
+      } else {
+        await this.fetchToken();
+      }
     }
-    if (forceRefresh || !this.token || Date.now() >= this.tokenExpires) await this.fetchToken();
     return `Bearer ${this.token}`;
   }
 
   async test() {
-    if (this.usesToken) {
-      const t = await this.fetchToken();
-      return { ok: true, message: `Token ontvangen (geldig ${t.expiresIn ?? '?'} s).` };
-    }
-    const res = await request(baseUrl(this.conn), this.conn);
-    return { ok: true, message: `Server antwoordt (HTTP ${res.status}). Bij v1 wordt de inlog pas bij het eerste event gecontroleerd.` };
+    const t = await this.fetchToken();
+    const refresh = this.refreshToken ? `, refresh-token ${t.refreshExpiresIn ? `${t.refreshExpiresIn} s` : 'zolang de sessie loopt'}` : ', geen refresh-token';
+    return { ok: true, message: `Token ontvangen (geldig ${t.expiresIn ?? '?'} s${refresh}).` };
   }
 
   async api(method, path, bodyObject) {
@@ -167,21 +177,20 @@ export class IqmClient {
       const headers = { Authorization: await this.authHeader(attempt === 2), Accept: 'application/json, text/plain, */*' };
       if (body) headers['Content-Type'] = 'application/json';
       const res = await request(url, this.conn, { method, headers, body });
-      if (res.status === 401 && this.usesToken && attempt === 1) continue;
+      if (res.status === 401 && attempt === 1) continue;
       return res;
     }
   }
 
   async sendEvent(ev) {
-    const payload = buildEvent(this.conn.apiVersion, ev);
+    const payload = buildEvent(ev);
     const res = await this.api('POST', eventPath(this.conn), payload);
     return { ...res, payload };
   }
 
-  // Keuzelijsten (device codes, event codes, …) uit IQM, alleen v2/v3.
+  // Keuzelijsten (configuration item codes, event codes, …) uit IQM.
   async loadOptions() {
-    if (!this.usesToken) throw new Error('Keuzelijsten laden kan alleen met API v2 of v3.');
-    const base = this.conn.apiVersion === 'v2' ? '/api/v2/devices' : '/api/v3/configuration-items';
+    const base = '/api/v3/configuration-items';
     const types = {
       deviceCode: 'REST_API_DEVICE_CODE',
       eventCode: 'REST_API_EVENT_CODE',

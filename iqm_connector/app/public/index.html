@@ -51,16 +51,13 @@
     <!-- Verbinding -->
     <section id="tab-connection" class="tab">
       <div class="card">
-        <h2>IQ Messenger systeem</h2>
+        <h2>IQ Messenger systeem (API v3)</h2>
         <form id="connForm" class="grid">
           <label>Protocol
             <select name="protocol"><option>https</option><option>http</option></select>
           </label>
           <label>Host (IP of hostnaam)<input name="host" placeholder="192.168.98.10"></label>
           <label>Poort (optioneel)<input name="port" inputmode="numeric"></label>
-          <label>API-versie
-            <select name="apiVersion"><option>v3</option><option>v2</option><option>v1</option></select>
-          </label>
           <label>Gebruikersnaam<input name="username" autocomplete="off"></label>
           <label>Wachtwoord<input name="password" type="password" autocomplete="new-password" placeholder=""></label>
           <label>Client-ID (token)<input name="clientId" placeholder="web-rest-api"></label>
@@ -73,7 +70,7 @@
           </div>
         </form>
         <p id="connMsg" class="msg"></p>
-        <p class="muted small">v1 gebruikt Basic-auth; v2 en v3 halen een token op via /api/v2/token. Het wachtwoord wordt bewaard in de app-data van deze app.</p>
+        <p class="muted small">Gebruikt REST API v3. Het token (via /api/v2/token) wordt automatisch vernieuwd voordat het verloopt. Het wachtwoord wordt bewaard in de app-data van deze app.</p>
       </div>
     </section>
 
